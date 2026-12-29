@@ -76,9 +76,9 @@ def load_first_prize_history(conn):
     }
 
 
-def first_prize_predictions(history, target_date, top=5):
+def first_prize_predictions(history, target_date, top=10):
     """Rank last-three endings for lotteries whose usual draw weekday matches target."""
-    top = max(5, top)
+    top = max(10, top)
     if top > 1000:
         raise ValueError("There are only 1,000 possible three-digit endings.")
 

@@ -51,13 +51,13 @@ Start the Streamlit app:
 
 Open the local URL printed by Streamlit. The app can show the draw archive before results are imported, but frequency rankings and the backtest need imported result rows.
 
-The **First-prize picks** page shows five ranked last-three-digit candidates for each lottery expected to draw tomorrow, based only on that lottery's imported first-prize history. Each day's picks are saved as an immutable snapshot in PostgreSQL when the page is viewed or the scraper syncs. After the target draw's first-prize results are imported, the next page view or scraper sync records matches and displays pick-level and forecast-level success rates. Its draw-day estimate uses the most common weekday in the archived first-prize draws. These are experimental frequency rankings, not reliable predictions or improved odds.
+The **First-prize picks** page shows ten ranked last-three-digit candidates for each lottery expected to draw tomorrow, based only on that lottery's imported first-prize history. Each day's picks are saved as an immutable snapshot in PostgreSQL when the page is viewed or the scraper syncs. After the target draw's first-prize results are imported, the next page view or scraper sync records matches and displays pick-level and forecast-level success rates. Its draw-day estimate uses the most common weekday in the archived first-prize draws. These are experimental frequency rankings, not reliable predictions or improved odds.
 
 ## Deploy the first-prize app privately
 
 `first_prize_app.py` is a separate, phone-friendly Streamlit entry point. It reuses the same prediction logic and PostgreSQL schema as the analyzer, so only one copy of the archive and forecast history is needed. The existing analyzer remains available locally as before.
 
-The included GitHub Actions workflow syncs the official listing, imports new PDFs, evaluates completed forecasts, and saves the next forecast at about **7:45 AM and 9:45 PM India time**. A run can be started manually from the repository's Actions tab as well. Each runner only downloads PDFs for draws that are not already imported.
+The included GitHub Actions workflow syncs the official listing, imports new PDFs, evaluates completed forecasts, and saves the next forecast six times per day, at approximately **05:45, 09:45, 13:45, 17:45, 21:45, and 01:45 India time**. GitHub can delay scheduled runs during busy periods, so an occasional manual run is still useful after official results are published. A run can also be started manually from the repository's Actions tab. Each runner only downloads PDFs for draws that are not already imported, and repeated runs are safe.
 
 ### One-time setup
 

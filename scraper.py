@@ -400,7 +400,7 @@ def sync_download_import_results(
         first_prize_forecasts = first_prize_predictions(
             first_prize_history,
             first_prize_target,
-            top=5,
+            top=10,
         )
         first_prize_saved = save_first_prize_predictions(
             conn,
