@@ -20,7 +20,7 @@ st.title("First-prize picks for tomorrow")
 target_date = today_in_india() + timedelta(days=1)
 st.subheader(f"{target_date:%A, %B} {target_date.day}, {target_date.year}")
 st.caption(
-    "Five unique last-three-digit candidates per lottery, ranked from that lottery's "
+    "Ten unique last-three-digit candidates per lottery, ranked from that lottery's "
     "historical first-prize results. Draw weekdays are inferred from the archive."
 )
 st.warning(
@@ -33,7 +33,7 @@ try:
         ensure_schema(conn)
         evaluate_first_prize_predictions(conn)
         history = load_first_prize_history(conn)
-        forecasts = first_prize_predictions(history, target_date, top=5)
+        forecasts = first_prize_predictions(history, target_date, top=10)
         saved_count = save_first_prize_predictions(conn, forecasts, target_date)
         prediction_log = get_first_prize_prediction_log(conn)
         prediction_stats = get_first_prize_prediction_stats(conn)

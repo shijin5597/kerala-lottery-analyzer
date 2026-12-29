@@ -27,7 +27,7 @@ target_date = today_in_india() + timedelta(days=1)
 st.title("First-prize picks")
 st.subheader(f"For {target_date:%A, %B} {target_date.day}, {target_date.year}")
 st.caption(
-    "Five ranked last-three-digit candidates for lotteries expected to draw tomorrow."
+    "Ten ranked last-three-digit candidates for lotteries expected to draw tomorrow."
 )
 st.warning(
     "Lottery draws are random. These experimental frequency rankings do not improve "
@@ -53,7 +53,7 @@ try:
         ensure_schema(conn)
         evaluate_first_prize_predictions(conn)
         history = load_first_prize_history(conn)
-        forecasts = first_prize_predictions(history, target_date, top=5)
+        forecasts = first_prize_predictions(history, target_date, top=10)
         saved_count = save_first_prize_predictions(conn, forecasts, target_date)
         prediction_log = get_first_prize_prediction_log(conn)
         prediction_stats = get_first_prize_prediction_stats(conn)

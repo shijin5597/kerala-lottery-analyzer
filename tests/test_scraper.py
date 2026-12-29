@@ -55,12 +55,12 @@ class FirstPrizePredictionTests(unittest.TestCase):
             ],
         }
 
-        forecasts = first_prize_predictions(history, date(2026, 10, 23), top=3)
+        forecasts = first_prize_predictions(history, date(2026, 10, 23), top=10)
 
         self.assertEqual(set(forecasts), {"Friday lottery"})
         picks = forecasts["Friday lottery"]["last3"]
-        self.assertEqual(len(picks), 5)
-        self.assertEqual(len(set(picks)), 5)
+        self.assertEqual(len(picks), 10)
+        self.assertEqual(len(set(picks)), 10)
         self.assertEqual(picks[0], "123")
         self.assertTrue(all(len(pick) == 3 and pick.isdigit() for pick in picks))
 
