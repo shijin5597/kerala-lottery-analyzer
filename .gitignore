@@ -1,0 +1,8 @@
+.venv/
+.agents/
+__pycache__/
+*.py[cod]
+.env
+.streamlit/secrets.toml
+pdfs/
+lottery-backup.sql

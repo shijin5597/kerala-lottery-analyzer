@@ -1,0 +1,81 @@
+import unittest
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+from predictor import first_prize_predictions, today_in_india
+from scraper import DRAW_NO_RE, parse_result_text
+
+
+class ParseResultTextTests(unittest.TestCase):
+    def test_parses_ordinal_draw_number_and_consolation_tickets(self):
+        text = """\
+LOTTERY NO.DL-73rd DRAW held on:- 14/10/2026
+1st Prize Rs :10000000/- 1) DM 669350 (ADIMALY)
+Cons Prize-Rs :5000/- DA 669350DB 669350DC 669350 DD 669350
+2nd Prize Rs :3000000/- 1) DL 508275 (IRINJALAKUDA)
+"""
+
+        draw_numbers = DRAW_NO_RE.findall(text)
+        rows = parse_result_text(text)
+
+        self.assertEqual(draw_numbers, [("DL", "73")])
+        self.assertEqual(
+            [(row["tier"], row["ticket"], row["prize_amount"]) for row in rows],
+            [
+                ("1", "DM669350", "Rs :10000000/-"),
+                ("CONS", "DA669350", "Rs :5000/-"),
+                ("CONS", "DB669350", "Rs :5000/-"),
+                ("CONS", "DC669350", "Rs :5000/-"),
+                ("CONS", "DD669350", "Rs :5000/-"),
+                ("2", "DL508275", "Rs :3000000/-"),
+            ],
+        )
+        self.assertTrue(all(row["last4"] == "9350" for row in rows[:5]))
+        self.assertTrue(all(row["last3"] == "350" for row in rows[:5]))
+
+
+class FirstPrizePredictionTests(unittest.TestCase):
+    def test_today_uses_india_local_date(self):
+        self.assertEqual(
+            today_in_india(),
+            datetime.now(ZoneInfo("Asia/Kolkata")).date(),
+        )
+
+    def test_returns_five_unique_picks_for_matching_draw_weekday(self):
+        history = {
+            "Friday lottery": [
+                (date(2026, 10, 2), ("123",)),
+                (date(2026, 10, 9), ("456",)),
+                (date(2026, 10, 16), ("123",)),
+            ],
+            "Monday lottery": [
+                (date(2026, 10, 5), ("111",)),
+                (date(2026, 10, 12), ("222",)),
+                (date(2026, 10, 19), ("333",)),
+            ],
+        }
+
+        forecasts = first_prize_predictions(history, date(2026, 10, 23), top=3)
+
+        self.assertEqual(set(forecasts), {"Friday lottery"})
+        picks = forecasts["Friday lottery"]["last3"]
+        self.assertEqual(len(picks), 5)
+        self.assertEqual(len(set(picks)), 5)
+        self.assertEqual(picks[0], "123")
+        self.assertTrue(all(len(pick) == 3 and pick.isdigit() for pick in picks))
+
+    def test_keeps_leading_zeroes_in_first_prize_endings(self):
+        history = {
+            "Friday lottery": [
+                (date(2026, 10, 2), ("007",)),
+                (date(2026, 10, 9), ("007",)),
+            ]
+        }
+
+        forecast = first_prize_predictions(history, date(2026, 10, 16))
+
+        self.assertEqual(forecast["Friday lottery"]["last3"][0], "007")
+
+
+if __name__ == "__main__":
+    unittest.main()
