@@ -20,6 +20,9 @@ def resolve_database_url(dsn=None):
     database_url = dsn or os.getenv("DATABASE_URL")
     if not database_url:
         raise RuntimeError("Set DATABASE_URL or pass a database URL explicitly.")
+    if "connect_timeout=" not in database_url:
+        separator = "&" if "?" in database_url else "?"
+        database_url = f"{database_url}{separator}connect_timeout=15"
     return database_url
 
 
