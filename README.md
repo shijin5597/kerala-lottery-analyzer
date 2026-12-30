@@ -99,6 +99,17 @@ Each app visit and scraper sync stores the day's ranked picks in PostgreSQL once
 
 For local use, schedule the scraper command in Windows Task Scheduler. Keep `DATABASE_URL` configured for that scheduled process. The scraper syncs results, evaluates due predictions, and saves that day's snapshot. Forecast dates use India time so snapshots and target dates stay aligned on cloud runners.
 
+### Compare first-prize ranking settings locally
+
+Run a future-only comparison of history windows, recency decay, weekday filtering, and candidate counts:
+
+```powershell
+$env:DATABASE_URL = "your PostgreSQL connection URI"
+.\.venv\Scripts\python.exe .\first_prize_backtest.py
+```
+
+The report ranks each setting by model forecast hit rate minus the expected random forecast hit rate. It uses only earlier draws to generate every tested forecast, so it does not use the target draw as model input. Results are descriptive evidence only; a short sample can still vary substantially by chance.
+
 If PDF parsing rules change, rebuild the stored result rows from the PDFs already in `pdfs` with:
 
 ```powershell

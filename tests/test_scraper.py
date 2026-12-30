@@ -2,7 +2,11 @@ import unittest
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from predictor import first_prize_predictions, today_in_india
+from predictor import (
+    first_prize_predictions,
+    today_in_india,
+    walk_forward_first_prize_validation,
+)
 from scraper import DRAW_NO_RE, parse_result_text
 
 
@@ -41,6 +45,31 @@ class FirstPrizePredictionTests(unittest.TestCase):
             datetime.now(ZoneInfo("Asia/Kolkata")).date(),
         )
 
+    def test_backtest_reports_expected_random_forecast_rate(self):
+        history = {
+            "Friday lottery": [
+                (date(2026, 9, 4), ("111",)),
+                (date(2026, 9, 11), ("222",)),
+                (date(2026, 9, 18), ("333",)),
+                (date(2026, 9, 25), ("444",)),
+            ]
+        }
+
+        experiments = walk_forward_first_prize_validation(
+            history,
+            min_history=2,
+            candidate_counts=(10,),
+            decay_values=(1.0,),
+            history_windows=(None,),
+            weekday_only_values=(False,),
+        )
+
+        self.assertAlmostEqual(
+            experiments[0]["random_forecast_hit_rate"],
+            0.01,
+            places=12,
+        )
+
     def test_returns_five_unique_picks_for_matching_draw_weekday(self):
         history = {
             "Friday lottery": [
@@ -75,6 +104,30 @@ class FirstPrizePredictionTests(unittest.TestCase):
         forecast = first_prize_predictions(history, date(2026, 10, 16))
 
         self.assertEqual(forecast["Friday lottery"]["last3"][0], "007")
+
+    def test_walk_forward_backtest_uses_only_prior_draws(self):
+        history = {
+            "Friday lottery": [
+                (date(2026, 9, 4), ("111",)),
+                (date(2026, 9, 11), ("222",)),
+                (date(2026, 9, 18), ("333",)),
+                (date(2026, 9, 25), ("444",)),
+            ]
+        }
+
+        experiments = walk_forward_first_prize_validation(
+            history,
+            min_history=2,
+            candidate_counts=(10,),
+            decay_values=(1.0,),
+            history_windows=(None,),
+            weekday_only_values=(False,),
+        )
+
+        self.assertTrue(experiments)
+        self.assertEqual(experiments[0]["forecasts"], 2)
+        self.assertEqual(experiments[0]["pick_hits"], 0)
+        self.assertEqual(experiments[0]["candidate_count"], 10)
 
 
 if __name__ == "__main__":

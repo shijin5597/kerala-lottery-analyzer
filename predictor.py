@@ -79,6 +79,34 @@ def load_first_prize_history(conn):
     }
 
 
+def _rank_first_prize_endings(draws, top=10, decay=DECAY, history_window=None):
+    """Rank endings from prior draws using recency, frequency, and last appearance."""
+    if history_window is not None:
+        draws = draws[-history_window:]
+
+    weighted_counts = Counter()
+    seen_counts = Counter()
+    last_seen = {}
+    draw_count = len(draws)
+    for index, (_, endings) in enumerate(draws):
+        weight = decay ** (draw_count - 1 - index)
+        for ending in set(endings):
+            weighted_counts[ending] += weight
+            seen_counts[ending] += 1
+            last_seen[ending] = index
+
+    ranked = sorted(
+        (f"{number:03d}" for number in range(1000)),
+        key=lambda ending: (
+            -weighted_counts[ending],
+            -seen_counts[ending],
+            -last_seen.get(ending, -1),
+            ending,
+        ),
+    )
+    return ranked[:top]
+
+
 def first_prize_predictions(history, target_date, top=10):
     """Rank last-three endings for lotteries whose usual draw weekday matches target."""
     top = max(10, top)
@@ -107,33 +135,115 @@ def first_prize_predictions(history, target_date, top=10):
         if usual_weekday != target_date.weekday():
             continue
 
-        weighted_counts = Counter()
-        seen_counts = Counter()
-        last_seen = {}
-        draw_count = len(draws)
-        for index, (_, endings) in enumerate(draws):
-            weight = DECAY ** (draw_count - 1 - index)
-            for ending in set(endings):
-                weighted_counts[ending] += weight
-                seen_counts[ending] += 1
-                last_seen[ending] = index
-
-        ranked = sorted(
-            (f"{number:03d}" for number in range(1000)),
-            key=lambda ending: (
-                -weighted_counts[ending],
-                -seen_counts[ending],
-                -last_seen.get(ending, -1),
-                ending,
-            ),
-        )
         forecasts[lottery] = {
-            "draws": draw_count,
+            "draws": len(draws),
             "last_draw": draws[-1][0],
-            "last3": ranked[:top],
+            "last3": _rank_first_prize_endings(draws, top=top),
         }
 
     return forecasts
+
+
+def walk_forward_first_prize_validation(
+    history,
+    min_history=20,
+    candidate_counts=(5, 10, 20, 50),
+    decay_values=(0.90, 0.95, 0.97, 0.99, 1.00),
+    history_windows=(20, 50, 100, None),
+    weekday_only_values=(False, True),
+):
+    """Compare first-prize ranking settings using only earlier draws."""
+    experiments = []
+    for lottery, draws in sorted(history.items()):
+        if len(draws) < min_history + 1:
+            continue
+
+        for decay in decay_values:
+            for history_window in history_windows:
+                for weekday_only in weekday_only_values:
+                    for top in candidate_counts:
+                        actual_hits = 0
+                        forecast_hits = 0
+                        forecast_count = 0
+                        actual_count = 0
+                        random_pick_rate = 0.0
+                        random_any_hit_rate = 0.0
+
+                        for target_index in range(min_history, len(draws)):
+                            prior_draws = draws[:target_index]
+                            target_date, target_endings = draws[target_index]
+                            usual_weekday = max(
+                                Counter(
+                                    draw_date.weekday()
+                                    for draw_date, _ in prior_draws
+                                ),
+                                key=lambda weekday: (
+                                    sum(
+                                        draw_date.weekday() == weekday
+                                        for draw_date, _ in prior_draws
+                                    ),
+                                    max(
+                                        draw_date
+                                        for draw_date, _ in prior_draws
+                                        if draw_date.weekday() == weekday
+                                    ),
+                                ),
+                            )
+                            if usual_weekday != target_date.weekday():
+                                continue
+
+                            ranking_draws = prior_draws
+                            if weekday_only:
+                                ranking_draws = [
+                                    row
+                                    for row in prior_draws
+                                    if row[0].weekday() == target_date.weekday()
+                                ]
+                            if history_window is not None:
+                                ranking_draws = ranking_draws[-history_window:]
+                            if not ranking_draws:
+                                continue
+
+                            picks = _rank_first_prize_endings(
+                                ranking_draws,
+                                top=top,
+                                decay=decay,
+                            )
+                            actual = set(target_endings)
+                            matches = set(picks) & actual
+                            actual_hits += len(matches)
+                            forecast_hits += bool(matches)
+                            forecast_count += 1
+                            actual_count += len(actual)
+
+                            random_pick_rate += len(actual) / 1000.0
+                            random_any_hit_rate += _random_any_hit_rate(
+                                len(actual), 1000, top
+                            )
+
+                        if forecast_count:
+                            experiments.append(
+                                {
+                                    "lottery": lottery,
+                                    "decay": decay,
+                                    "history_window": history_window,
+                                    "weekday_only": weekday_only,
+                                    "candidate_count": top,
+                                    "forecasts": forecast_count,
+                                    "pick_hits": actual_hits,
+                                    "forecast_hits": forecast_hits,
+                                    "pick_hit_rate": actual_hits
+                                    / (forecast_count * top),
+                                    "forecast_hit_rate": forecast_hits
+                                    / forecast_count,
+                                    "random_pick_rate": random_pick_rate
+                                    / forecast_count,
+                                    "random_forecast_hit_rate": random_any_hit_rate
+                                    / forecast_count,
+                                }
+                            )
+
+    return experiments
 
 
 def save_first_prize_predictions(
@@ -143,7 +253,7 @@ def save_first_prize_predictions(
     prediction_date=None,
 ):
     """Persist an immutable daily first-prize forecast for each lottery."""
-    snapshot_date = prediction_date or date.today()
+    snapshot_date = prediction_date or today_in_india()
     inserted = 0
     with conn, conn.cursor() as cur:
         for lottery, forecast in forecasts.items():
