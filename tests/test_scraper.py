@@ -2,6 +2,7 @@ import unittest
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
+import first_prize_backtest
 from predictor import (
     first_prize_predictions,
     today_in_india,
@@ -113,6 +114,11 @@ class FirstPrizeModelV2Tests(unittest.TestCase):
 
         self.assertEqual(result["uniform_log_loss"], UNIFORM_LOG_LOSS)
         self.assertEqual(result["forecasts"], 1)
+
+
+class FirstPrizeBacktestCliTests(unittest.TestCase):
+    def test_module_exports_cli_entry_point(self):
+        self.assertTrue(callable(first_prize_backtest.main))
 
     def test_returns_five_unique_picks_for_matching_draw_weekday(self):
         history = {

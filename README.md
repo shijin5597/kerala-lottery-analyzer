@@ -108,6 +108,13 @@ $env:DATABASE_URL = "your PostgreSQL connection URI"
 .\.venv\Scripts\python.exe .\first_prize_backtest.py --model v2
 ```
 
+To validate against the smaller archive currently available locally:
+
+```powershell
+$env:DATABASE_URL = "your PostgreSQL connection URI"
+.\.venv\Scripts\python.exe .\first_prize_backtest.py --model v2 --min-pooled-history 100
+```
+
 For the older exact-ending comparison, run:
 
 ```powershell

@@ -35,6 +35,12 @@ def main() -> None:
         default="v2",
         help="Choose the first-prize model to evaluate.",
     )
+    parser.add_argument(
+        "--min-pooled-history",
+        type=int,
+        default=365,
+        help="For v2, minimum pooled prior draws before scoring a forecast.",
+    )
     args = parser.parse_args()
 
     with database_connection() as conn:
@@ -43,7 +49,7 @@ def main() -> None:
     if args.model == "v2":
         result = v2_walk_forward_log_loss(
             history,
-            min_pooled_history=365,
+            min_pooled_history=args.min_pooled_history,
             top=10,
         )
         if args.output == "json":
