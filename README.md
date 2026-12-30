@@ -101,7 +101,20 @@ For local use, schedule the scraper command in Windows Task Scheduler. Keep `DAT
 
 ### Compare first-prize ranking settings locally
 
-Run a future-only comparison of history windows, recency decay, weekday filtering, and candidate counts:
+Run the lower-variance pooled-digit model by default:
+
+```powershell
+$env:DATABASE_URL = "your PostgreSQL connection URI"
+.\.venv\Scripts\python.exe .\first_prize_backtest.py --model v2
+```
+
+For the older exact-ending comparison, run:
+
+```powershell
+.\.venv\Scripts\python.exe .\first_prize_backtest.py --model v1
+```
+
+The v2 report uses future-only log loss against the uniform 1,000-ending baseline. The v1 report compares history windows, recency decay, weekday filtering, and candidate counts:
 
 ```powershell
 $env:DATABASE_URL = "your PostgreSQL connection URI"

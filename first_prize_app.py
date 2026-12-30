@@ -103,6 +103,9 @@ metric_columns[1].metric(
         else "No completed draws yet"
     ),
 )
+baseline_columns = st.columns(2)
+baseline_columns[0].metric("Random pick baseline", "0.1%", "1 of 1,000")
+baseline_columns[1].metric("Random forecast baseline", "1.0%", "at least 1 of 10")
 st.caption(
     "Pending forecasts are excluded. A pick matches when its last three digits appear "
     "among the target draw's imported first-prize ticket(s)."

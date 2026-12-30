@@ -9,6 +9,7 @@ from predictor import (
     load_first_prize_history,
     walk_forward_first_prize_validation,
 )
+from lottery_model_v2 import walk_forward_log_loss as v2_walk_forward_log_loss
 from scraper import database_connection
 
 
@@ -28,10 +29,28 @@ def main() -> None:
         default="table",
         help="Print a compact table or JSON rows.",
     )
+    parser.add_argument(
+        "--model",
+        choices=("v1", "v2"),
+        default="v2",
+        help="Choose the first-prize model to evaluate.",
+    )
     args = parser.parse_args()
 
     with database_connection() as conn:
         history = load_first_prize_history(conn)
+
+    if args.model == "v2":
+        result = v2_walk_forward_log_loss(
+            history,
+            min_pooled_history=365,
+            top=10,
+        )
+        if args.output == "json":
+            print(json.dumps(result, indent=2, default=str))
+        else:
+            print(result)
+        return
 
     experiments = walk_forward_first_prize_validation(
         history,

@@ -7,6 +7,12 @@ from predictor import (
     today_in_india,
     walk_forward_first_prize_validation,
 )
+from lottery_model_v2 import (
+    UNIFORM_LOG_LOSS,
+    ending_probabilities,
+    top_picks,
+    walk_forward_log_loss,
+)
 from scraper import DRAW_NO_RE, parse_result_text
 
 
@@ -69,6 +75,44 @@ class FirstPrizePredictionTests(unittest.TestCase):
             0.01,
             places=12,
         )
+
+
+class FirstPrizeModelV2Tests(unittest.TestCase):
+    def test_digit_model_probabilities_sum_to_one_and_use_prior_only(self):
+        history = {
+            "LOTTERY": [
+                (date(2026, 10, 1), ("111",)),
+                (date(2026, 10, 2), ("777",)),
+            ]
+        }
+
+        probabilities = ending_probabilities(
+            history,
+            "LOTTERY",
+            date(2026, 10, 3),
+            digit_pseudo=1.0,
+            lottery_shrinkage=10.0,
+        )
+
+        self.assertAlmostEqual(sum(probabilities.values()), 1.0)
+        self.assertEqual(len(top_picks(probabilities, top=10)), 10)
+
+    def test_walk_forward_log_loss_reports_uniform_baseline(self):
+        history = {
+            "LOTTERY": [
+                (date(2026, month, day), (f"{day:03d}",))
+                for month, day in ((1, 1), (1, 2), (1, 3))
+            ]
+        }
+
+        result = walk_forward_log_loss(
+            history,
+            min_pooled_history=2,
+            top=10,
+        )
+
+        self.assertEqual(result["uniform_log_loss"], UNIFORM_LOG_LOSS)
+        self.assertEqual(result["forecasts"], 1)
 
     def test_returns_five_unique_picks_for_matching_draw_weekday(self):
         history = {
